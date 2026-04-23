@@ -16,5 +16,9 @@
   "packageManager": "pnpm@10.26.0",
   "devDependencies": {
     "turbo": "^2.9.6"
+  },
+  "dependencies": {
+    "vue-router": "^4.6.4",
+    "web": "^0.0.2"
   }
 }
