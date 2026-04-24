@@ -15,7 +15,7 @@ const isUploading = ref(false);
 
 // 获取文件列表
 const fetchFiles = async () => {
-  const res = await axios.get("/api/files"); // 你需要写一个简单的查询接口
+  const res = await axios.get("http://localhost:3000/api/files"); // 你需要写一个简单的查询接口
   files.value = res.data;
 };
 
@@ -24,6 +24,7 @@ const onFileChange = (e: Event) => {
   const target = e.target as HTMLInputElement;
   if (target.files) {
     selectedFile.value = target.files[0];
+    console.log(selectedFile.value);
   }
 };
 
@@ -36,7 +37,7 @@ const uploadFile = async () => {
   formData.append("file", selectedFile.value);
 
   try {
-    await axios.post("/api/upload", formData, {
+    await axios.post("http://localhost:3000/api/upload", formData, {
       headers: { "Content-Type": "multipart/form-data" },
     });
     alert("上传成功");
@@ -73,11 +74,13 @@ onMounted(() => {
     </div>
 
     <!-- 文件列表 -->
-    <!-- <ul>
-      <li v-for="file in files" :key="file.id" style="margin-bottom: 10px">
+    <ul v-if="files.length > 0">
+      <li v-for="file in files" :key="file.id" style="margin: 8px 0; padding: 8px; border: 1px solid #eee">
         <span>{{ file.name }}</span>
-        <button @click="previewFile(file)">预览</button>
+        <button @click="previewFile(file)" style="margin-left: 10px;">预览</button>
+        <a :href="file.url" target="_blank" style="margin-left: 10px;">下载</a>
       </li>
-    </ul> -->
+    </ul>
+    <div v-else style="color: #999;">暂无文件，请上传。</div>
   </div>
 </template>

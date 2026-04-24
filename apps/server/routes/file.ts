@@ -4,7 +4,15 @@ import OSS from "ali-oss";
 import { db } from "../db/index"; // 引入db
 
 const router = express.Router();
-const upload = multer({ dest: "uploads/" }); // 临时存储
+// multer 默认用 latin1 解析文件名，需指定 utf8 以正确处理中文
+const upload = multer({
+  dest: "uploads/",
+  fileFilter: (_req, _file, cb) => {
+    // 修复 busboy 对非 ASCII 文件名的编码问题
+    _file.originalname = Buffer.from(_file.originalname, "latin1").toString("utf8");
+    cb(null, true);
+  },
+});
 
 // 初始化 OSS 客户端
 const client = new OSS({
@@ -17,10 +25,10 @@ const client = new OSS({
 // POST /api/upload
 // 使用 multer 处理 multipart/form-data
 router.post("/upload", upload.single("file"), async (req, res) => {
+  // console.log("req.file: ", req.file);
   if (!req.file) return res.status(400).send("No file uploaded.");
 
   const file = req.file;
-  // 这里的 originalname 可能需要处理中文编码问题，简单起见直接用
   const objectKey = `docs/${Date.now()}_${file.originalname}`;
 
   try {
@@ -46,6 +54,19 @@ router.post("/upload", upload.single("file"), async (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).send("上传失败");
+  }
+});
+
+// GET /api/files — 查询所有文件列表
+router.get("/files", async (_req, res) => {
+  try {
+    const [rows] = await db.execute(
+      "SELECT id, name, url, type FROM files ORDER BY id DESC",
+    );
+    res.json(rows);
+  } catch (error) {
+    console.error("[查询文件列表错误]", error);
+    res.status(500).json({ message: "查询失败" });
   }
 });
 
