@@ -1,25 +1,21 @@
 <script setup lang="ts">
 import { ref, onMounted, watch } from "vue";
 import { useRoute } from "vue-router";
-import axios from "axios";
 
 const route = useRoute();
-const fileId = route.params.id;
-const fileData = ref<any>(null);
 
-// 1. 获取文件详情
-const fetchFile = async () => {
-  const res = await axios.get(`/api/files/${fileId}`);
-  fileData.value = res.data;
-};
+// 从 URL query 参数中读取文件信息
+// 例：/preview?fileName=test.docx&fileUrl=https://xxx.com/test.docx&fileType=docx
+const fileName = ref((route.query.fileName as string) || "");
+const fileUrl = ref((route.query.fileUrl as string) || "");
+const fileType = ref((route.query.fileType as string) || "");
 
-onMounted(() => {
-  fetchFile();
-});
-
-// 2. 初始化 OnlyOffice
+// 初始化 OnlyOffice 编辑器
 const initEditor = () => {
-  if (!fileData.value) return;
+  if (!fileUrl.value) {
+    console.error("缺少 fileUrl 参数");
+    return;
+  }
 
   // @ts-ignore
   if (!(window as any).DocsAPI) {
@@ -28,35 +24,29 @@ const initEditor = () => {
   }
 
   // @ts-ignore
-  const docEditor = new (window as any).DocsAPI.DocEditor(
-    "editor-placeholder",
-    {
-      // 文档类型：word, cell, slide
-      documentType: getDocType(fileData.value.type),
+  new (window as any).DocsAPI.DocEditor("editor-placeholder", {
+    documentType: getDocType(fileType.value),
 
-      document: {
-        title: fileData.value.name,
-        // 这里必须是公网可访问的 URL (你的 OSS URL)
-        url: fileData.value.url,
-        fileType: fileData.value.type,
-        key: Date.now().toString(), // 文件版本Key，修改文件内容时必须改变
-      },
-
-      editorConfig: {
-        mode: "view", // 'view' 只读预览, 'edit' 可编辑
-        lang: "zh-CN",
-        // 回调地址：OnlyOffice 服务器保存文件后，会POST请求这个地址
-        // 注意：这里必须是公网IP或域名，OnlyOffice服务器要能访问到你
-        callbackUrl: "http://你的公网IP或域名:3000/api/save-callback",
-      },
-      width: "100%",
-      height: "800px",
+    document: {
+      title: fileName.value,
+      // OSS 公网可访问的文件 URL
+      url: fileUrl.value,
+      fileType: fileType.value,
+      key: Date.now().toString(),
     },
-  );
+
+    editorConfig: {
+      mode: "view", // 只读预览
+      lang: "zh-CN",
+      callbackUrl: "http://你的公网IP或域名:3000/api/save-callback",
+    },
+    width: "100%",
+    height: "100vh",
+  });
 };
 
 const getDocType = (ext: string) => {
-  const word = ["doc", "docx", "odt", "txt", "pdf", "rtf"]; // OnlyOffice支持很多
+  const word = ["doc", "docx", "odt", "txt", "pdf", "rtf"];
   const cell = ["xls", "xlsx", "ods", "csv"];
   const slide = ["ppt", "pptx", "odp"];
   if (word.includes(ext)) return "text";
@@ -65,18 +55,24 @@ const getDocType = (ext: string) => {
   return "text";
 };
 
-// 监听数据加载完成
-watch(fileData, () => {
-  // 动态加载 OnlyOffice 的 API 脚本
+// 动态加载 OnlyOffice API 脚本，加载完成后初始化编辑器
+onMounted(() => {
+  if (!fileUrl.value) return;
+
   const script = document.createElement("script");
-  // 这里的地址是你私有化部署的 OnlyOffice 地址
-  script.src =
-    "http://你的-onlyoffice服务器地址/web-apps/apps/api/documents/api.js";
+  // 替换为你实际部署的 OnlyOffice 服务器地址
+  script.src = "http://你的-onlyoffice服务器地址/web-apps/apps/api/documents/api.js";
   script.onload = initEditor;
   document.body.appendChild(script);
 });
 </script>
 
 <template>
-  <div id="editor-placeholder"></div>
+  <div>
+    <div v-if="!fileUrl" style="padding: 20px; color: red">
+      缺少预览参数，请从文件列表页点击【预览】按钮打开。
+    </div>
+    <!-- OnlyOffice 编辑器挂载点 -->
+    <div id="editor-placeholder" style="width: 100%; height: 100vh" />
+  </div>
 </template>
