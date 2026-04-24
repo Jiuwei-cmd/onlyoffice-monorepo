@@ -8,10 +8,10 @@ const upload = multer({ dest: "uploads/" }); // 临时存储
 
 // 初始化 OSS 客户端
 const client = new OSS({
-  region: "oss-cn-hangzhou", // e.g., 'oss-cn-hangzhou'
-  accessKeyId: "yourKey",
-  accessKeySecret: "yourSecret",
-  bucket: "your-bucket-name",
+  region: process.env.OSS_REGION, // e.g., 'oss-cn-hangzhou'
+  accessKeyId: process.env.OSS_ACCESS_KEY_ID!,
+  accessKeySecret: process.env.OSS_ACCESS_KEY_SECRET!,
+  bucket: process.env.OSS_BUCKET_NAME,
 });
 
 // POST /api/upload

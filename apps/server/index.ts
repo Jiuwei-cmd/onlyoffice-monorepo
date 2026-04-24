@@ -1,3 +1,4 @@
+import "dotenv/config"; // ✅ 必须放在最第一行！用于加载 .env 文件
 import express from "express";
 import cors from "cors";
 import fileRouter from "./routes/file"; // 1. 引入刚才写的路由文件
